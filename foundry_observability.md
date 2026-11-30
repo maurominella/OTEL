@@ -8,7 +8,7 @@ Avere una visione completa e correlata del comportamento, dei costi e dell'uso d
 | # | Flusso | Sorgente | Cosa fornisce | Destinazione |
 |---|--------|----------|---------------|--------------|
 | **A** | **Telemetria applicativa degli agenti** | Foundry (Prompt Agent e Hosted Agent), framework agentici (MAF, LangChain, LangGraph…) e instrumentazione OpenTelemetry del codice | Esecuzione interna dell'agente: passaggi, chiamate ai tool e al modello, token per chiamata, latenze, errori. Se abilitati: prompt e risposte | Application Insights del Foundry Project → Log Analytics |
-| **B** | **Audit e consumo** | API Management Premium v2 (resource logs) | Chi ha fatto la chiamata, logging completo delle richieste, token consumati per modello e per chiamata. Base per chargeback e reporting | Log Analytics (`ApiManagementGatewayLogs`, `ApiManagementGatewayLlmLog`) |
+| **B** | **Audit e consumo** | API Management Premium v2 (resource logs) | Chi ha fatto la chiamata, logging completo delle richieste, token consumati per modello e per chiamata. Base per chargeback e reporting | Azure Monitor → Log Analytics (`ApiManagementGatewayLogs`, `ApiManagementGatewayLlmLog`) |
 | **C** | **Tracing distribuito** | API Management (integrazione con Application Insights) | Richieste e dipendenze nel contesto della trace distribuita, metriche dei token con dimensioni di business (utente, dipartimento, Country, Organization) | Application Insights di APIM → Log Analytics (`AppRequests`, `AppDependencies`, `AppTraces`, `AppMetrics`) |
 
 ## Consolidamento
