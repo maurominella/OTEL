@@ -1,107 +1,107 @@
-# Osservabilità delle soluzioni agentiche Microsoft Foundry — Executive Summary
+# Observability of Microsoft Foundry Agentic Solutions — Executive Summary
 
-## Obiettivo
-Avere una visione completa e correlata del comportamento, dei costi e dell'uso delle soluzioni agentiche costruite su Microsoft Foundry. L'osservabilità deve arrivare fino al livello di utente, dipartimento, Country e Organization.
+## Objective
+Achieve a complete, correlated view of the behavior, cost, and usage of the agentic solutions built on Microsoft Foundry. Observability must reach down to the level of user, department, Country, and Organization.
 
-## Architettura della telemetria: tre flussi complementari
+## Telemetry architecture: three complementary flows
 
-| # | Flusso | Sorgente | Cosa fornisce | Destinazione |
-|---|--------|----------|---------------|--------------|
-| **A** | **Telemetria applicativa degli agenti** | Foundry (Prompt Agent e Hosted Agent), framework agentici (MAF, LangChain, LangGraph…) e instrumentazione OpenTelemetry del codice | Esecuzione interna dell'agente: passaggi, chiamate ai tool e al modello, token per chiamata, latenze, errori. Se abilitati: prompt e risposte | Application Insights del Foundry Project → Log Analytics |
-| **B** | **Audit e consumo** | API Management Premium v2 (resource logs) | Chi ha fatto la chiamata, logging completo delle richieste, token consumati per modello e per chiamata. Base per chargeback e reporting | Azure Monitor → Log Analytics (`ApiManagementGatewayLogs`, `ApiManagementGatewayLlmLog`) |
-| **C** | **Tracing distribuito** | API Management (integrazione con Application Insights) | Richieste e dipendenze nel contesto della trace distribuita, metriche dei token con dimensioni di business (utente, dipartimento, Country, Organization) | Application Insights di APIM → Log Analytics (`AppRequests`, `AppDependencies`, `AppTraces`, `AppMetrics`) |
+| # | Flow | Source | What it provides | Destination |
+|---|------|--------|------------------|-------------|
+| **A** | **Agent application telemetry** | Foundry (Prompt Agents and Hosted Agents), agentic frameworks (MAF, LangChain, LangGraph…) and OpenTelemetry instrumentation of the code | Internal agent execution: steps, tool and model calls, tokens per call, latencies, errors. If enabled: prompts and responses | Application Insights of the Foundry Project → Log Analytics |
+| **B** | **Audit and consumption** | API Management Premium v2 (resource logs) | Who made the call, full request logging, tokens consumed per model and per call. Basis for chargeback and reporting | Azure Monitor → Log Analytics (`ApiManagementGatewayLogs`, `ApiManagementGatewayLlmLog`) |
+| **C** | **Distributed tracing** | API Management (Application Insights integration) | Requests and dependencies within the distributed trace context, token metrics with business dimensions (user, department, Country, Organization) | APIM's Application Insights → Log Analytics (`AppRequests`, `AppDependencies`, `AppTraces`, `AppMetrics`) |
 
-> **Nota:** APIM non riceve la telemetria degli agenti. Registra solo ciò che passa da lui via HTTP (richieste, risposte, header, claim, token letti dalle risposte). I passaggi interni dell'agente (tool, ragionamento, step del framework) restano visibili solo nel flusso A.
+> **Note:** APIM does not receive the agents' telemetry. It only records what passes through it over HTTP (requests, responses, headers, claims, tokens read from responses). The agent's internal steps (tools, reasoning, framework steps) are visible only in flow A.
 
-## Consolidamento
-- I tre flussi possono scrivere in **workspace Log Analytics separati** oppure in **un unico workspace condiviso**. La scelta dipende solo dalla configurazione delle risorse.
-- Un **workspace unico** semplifica query, dashboard e correlazione. Se si mantengono workspace separati, la correlazione resta possibile con query cross-workspace.
-- Log Analytics usa lo **stesso motore di Azure Data Explorer (Kusto/KQL)**. Questo permette di interrogare in modo efficiente grandi volumi di dati, estrarre informazioni dai campi JSON e correlare le tre sorgenti.
-- **Attenzione all'efficienza:**
-  - gli attributi usati spesso conviene estrarli già in fase di ingestion (trasformazioni DCR) o pre-aggregarli (summary rules);
-  - per correlazione e chargeback servono tabelle con piano *Analytics*.
+## Consolidation
+- The three flows can write to **separate Log Analytics workspaces** or to **a single shared workspace**. The choice depends only on how the resources are configured.
+- A **single workspace** simplifies queries, dashboards, and correlation. If separate workspaces are kept, correlation is still possible through cross-workspace queries.
+- Log Analytics uses the **same engine as Azure Data Explorer (Kusto/KQL)**. This allows efficient querying of large data volumes, extraction of information from JSON fields, and correlation across the three sources.
+- **Efficiency considerations:**
+  - frequently used attributes should be extracted at ingestion time (DCR transformations) or pre-aggregated (summary rules);
+  - correlation and chargeback require tables on the *Analytics* plan.
 
-## Correlazione end-to-end
-- Ogni invocazione di un agente da parte di un utente viene identificata da un **identificativo di correlazione**:
-  - lo standard **W3C Trace Context** (`traceparent`), che negli Application Insights diventa `operation_Id`;
-  - opzionalmente, un **correlation ID di business** (es. `x-correlation-id`).
-- **Requisito:** l'identificativo deve essere **propagato** lungo tutta la catena (client → APIM → agente → modello/tool) e **loggato in modo esplicito** nei resource logs di APIM.
-- Così ogni evento dei tre flussi si ricollega alla singola invocazione e la si può ricostruire per intero: chi, cosa, quanto ha consumato, quanto è durata, quale esito ha avuto.
+## End-to-end correlation
+- Each invocation of an agent by a user is identified by a **correlation identifier**:
+  - the **W3C Trace Context** standard (`traceparent`), which becomes `operation_Id` in Application Insights;
+  - optionally, a **business correlation ID** (e.g. `x-correlation-id`).
+- **Requirement:** the identifier must be **propagated** along the whole chain (client → APIM → agent → model/tool) and **explicitly logged** in the APIM resource logs.
+- This way every event from the three flows links back to the single invocation, which can be fully reconstructed: who, what, how much was consumed, how long it took, and what the outcome was.
 
-## Attribuzione dei consumi (utente, dipartimento, country, organization...)
-- APIM ricava gli attributi di business dall'identità dell'utente (claim del token) o da header dedicati, e li associa alle metriche e ai log dei token.
-- **La posizione di APIM nell'architettura è determinante:**
-  - **davanti agli agenti** vede l'identità dell'utente ma non tutte le chiamate al modello fatte dall'agente;
-  - **tra agenti e modelli (AI Gateway)** misura tutti i token, ma il contesto utente deve essere propagato dall'agente.
+## Consumption attribution (user, department, country, organization...)
+- APIM derives business attributes from the user's identity (token claims) or from dedicated headers, and associates them with token metrics and logs.
+- **APIM's position in the architecture is decisive:**
+  - **in front of the agents** it sees the user's identity but not all the model calls made by the agent;
+  - **between agents and models (AI Gateway)** it measures all tokens, but the user context must be propagated by the agent.
 
-### Limiti per tipologia di agente
-- **Prompt Agent (senza codice):** la connessione al modello tramite AI Gateway supporta solo **header statici**. APIM quindi vede l'identità del progetto o dell'agente, non quella dell'utente. Per attribuire i consumi al singolo utente bisogna posizionare **APIM davanti all'agente**.
-- **Hosted Agent (codice proprio):** il codice può aggiungere gli header con il contesto utente e il `traceparent` anche alle chiamate verso il modello. In questo caso la propagazione end-to-end è completa.
+### Limitations by agent type
+- **Prompt Agents (no code):** the model connection through the AI Gateway supports only **static headers**. APIM therefore sees the identity of the project or agent, not of the user. To attribute consumption to the individual user, **APIM must be placed in front of the agent**.
+- **Hosted Agents (custom code):** the code can add headers carrying the user context and the `traceparent` to the model calls as well. In this case end-to-end propagation is complete.
 
-**Raccomandazione:** APIM **davanti agli agenti** per l'attribuzione per utente; APIM **come AI Gateway** per la governance dei modelli (quote, routing, content safety) e il conteggio per agente e progetto.
+**Recommendation:** APIM **in front of the agents** for per-user attribution; APIM **as an AI Gateway** for model governance (quotas, routing, content safety) and per-agent and per-project accounting.
 
-## Esposizione degli agenti tramite APIM
-- APIM pubblica come API il **Responses endpoint dell'agente** Foundry (`.../agents/<agent>/endpoint/protocols/openai/responses`). I client chiamano APIM invece di Foundry.
-- **Ingresso (utente → APIM):** APIM valida il token Entra dell'utente. Il token è emesso per un'audience dedicata al gateway, non per Foundry. Dai claim del token APIM ricava gli attributi di business.
-- **Uscita (APIM → Foundry):** APIM chiama l'agente con la **propria managed identity**, a cui è assegnato il ruolo **Foundry Agent Consumer** sull'agente (o sul progetto).
-- **Gli utenti non hanno bisogno di ruoli su Foundry.** Insieme alla rete privata e all'accesso pubblico disabilitato, questo impedisce di aggirare il gateway.
-- **Conseguenza:** Foundry vede come chiamante APIM, non l'utente. L'utente si ricostruisce tramite il correlation ID.
-- **Consumi:** APIM legge dalla risposta i token **aggregati** dell'intera esecuzione dell'agente. Il dettaglio per singola chiamata al modello resta nel flusso A (o in APIM, se usato anche come AI Gateway). Le risposte in streaming richiedono una gestione dedicata.
-- **Identità dell'utente verso i servizi a valle (OBO / identity passthrough):** è supportata solo da alcuni tool Foundry. Per servizi propri richiede in genere una nuova autenticazione dell'utente oppure soluzioni dedicate (es. token OBO emesso da APIM e passato all'agente). Va valutata caso per caso, perché influenza la scelta tra managed identity di APIM e inoltro del token utente.
+## Exposing agents through APIM
+- APIM publishes the Foundry **agent's Responses endpoint** (`.../agents/<agent>/endpoint/protocols/openai/responses`) as an API. Clients call APIM instead of Foundry.
+- **Inbound (user → APIM):** APIM validates the user's Entra token. The token is issued for an audience dedicated to the gateway, not for Foundry. APIM derives business attributes from the token claims.
+- **Outbound (APIM → Foundry):** APIM calls the agent with **its own managed identity**, which is assigned the **Foundry Agent Consumer** role on the agent (or on the project).
+- **Users need no roles on Foundry.** Together with private networking and disabled public access, this prevents bypassing the gateway.
+- **Consequence:** Foundry sees APIM as the caller, not the user. The user is reconstructed via the correlation ID.
+- **Consumption:** APIM reads from the response the **aggregated** tokens of the entire agent execution. Per-model-call detail remains in flow A (or in APIM, if also used as an AI Gateway). Streaming responses require dedicated handling.
+- **User identity toward downstream services (OBO / identity passthrough):** supported only by some Foundry tools. For custom services it generally requires the user to re-authenticate, or dedicated solutions (e.g. an OBO token issued by APIM and passed to the agent). It must be assessed case by case, as it affects the choice between APIM's managed identity and forwarding the user token.
 
-## Estrazione e visualizzazione in Power BI
+## Extraction and visualization in Power BI
 
-### Principio guida
-**I dati di log si aggregano alla fonte (Kusto). I dati anagrafici si incrociano alla foce (modello semantico di Power BI).**
+### Guiding principle
+**Log data is aggregated at the source (Kusto). Master data is joined at the destination (Power BI semantic model).**
 
-### Alla fonte (Log Analytics / Kusto)
-- Filtri, estrazione dei campi JSON e **aggregazione** dei consumi, per esempio per utente, giorno, agente e modello. Le singole trace non arrivano in Power BI.
-- **Registrazione degli attributi "al momento della chiamata"**, come dipartimento, Country e Organization presi dai claim del token tramite APIM. Così i consumi storici restano attribuiti al dipartimento in vigore quando sono avvenuti.
+### At the source (Log Analytics / Kusto)
+- Filtering, JSON field extraction, and **aggregation** of consumption, e.g. by user, day, agent, and model. Individual traces do not reach Power BI.
+- **Recording "point-in-time" attributes**, such as department, Country, and Organization taken from the token claims via APIM. This keeps historical consumption attributed to the department in effect when it occurred.
 
-### Alla foce (modello semantico di Power BI)
-- **Modello a stella:**
-  - tabella dei fatti dei consumi, alimentata dai log;
-  - tabella dimensione **Utente**, alimentata da Microsoft Graph (es. dipartimento attuale) e dal database aziendale (es. codice fiscale);
-  - le due tabelle sono collegate da una chiave stabile (Entra objectId).
-- **I dati personali (es. codice fiscale) non vengono mai scritti nei log.** Restano nel modello semantico, protetti con **sicurezza a livello di riga e di colonna/oggetto (RLS/OLS)**.
-- Fonti con frequenze di aggiornamento diverse (log continui, anagrafiche poco variabili) si aggiornano in modo indipendente.
-- Se serve lo storico delle variazioni anagrafiche, la dimensione Utente lo gestisce (SCD tipo 2).
+### At the destination (Power BI semantic model)
+- **Star schema:**
+  - consumption fact table, fed by the logs;
+  - **User** dimension table, fed by Microsoft Graph (e.g. current department) and the corporate database (e.g. tax code);
+  - the two tables are linked by a stable key (Entra objectId).
+- **Personal data (e.g. tax code) is never written to the logs.** It stays in the semantic model, protected by **row-level and column/object-level security (RLS/OLS)**.
+- Sources with different refresh frequencies (continuous logs, slowly changing master data) are refreshed independently.
+- If a history of master-data changes is needed, the User dimension handles it (SCD type 2).
 
-### Pipeline consigliata
-1. **Log Analytics:** summary rules e/o Data Export verso **Microsoft Fabric** (Eventhouse/Lakehouse) o Azure Data Explorer.
-2. **Anagrafiche:** caricamento dei dati da Microsoft Graph e dal database aziendale in Fabric tramite pipeline.
-3. **Modello semantico:** modello a stella con RLS/OLS, su cui si costruiscono i **report Power BI**.
+### Recommended pipeline
+1. **Log Analytics:** summary rules and/or Data Export to **Microsoft Fabric** (Eventhouse/Lakehouse) or Azure Data Explorer.
+2. **Master data:** load data from Microsoft Graph and the corporate database into Fabric via pipelines.
+3. **Semantic model:** star schema with RLS/OLS, on top of which the **Power BI reports** are built.
 
-> Il collegamento diretto di Power BI a Log Analytics è possibile, ma ha limiti di volume e di frequenza di aggiornamento. È adatto solo a prototipi o a volumi contenuti.
+> Connecting Power BI directly to Log Analytics is possible, but has volume and refresh-frequency limits. It is suitable only for prototypes or small volumes.
 
-| Elaborazione | Dove |
+| Processing | Where |
 |---|---|
-| Filtri, parsing JSON, aggregazione dei token | Alla fonte (Kusto) |
-| Attributi da registrare al momento della chiamata (dipartimento, Country, Organization dal token) | Alla fonte (APIM) |
-| Anagrafiche e dati personali (dati Graph aggiornati, codice fiscale) | Alla foce (modello semantico, RLS/OLS) |
+| Filtering, JSON parsing, token aggregation | At the source (Kusto) |
+| Attributes to record at call time (department, Country, Organization from the token) | At the source (APIM) |
+| Master data and personal data (up-to-date Graph data, tax code) | At the destination (semantic model, RLS/OLS) |
 
-## Sicurezza e governance
-- I flussi A e (opzionalmente) B possono contenere **dati sensibili** (prompt e risposte).
-- Raccomandazioni:
-  - controllo degli accessi a livello di tabella o di risorsa;
-  - retention differenziata per i dati sensibili;
-  - sampling disattivato sui dati usati per audit e chargeback;
-  - abilitazione dei contenuti sensibili solo dove serve davvero;
-  - nessun dato personale anagrafico (es. codice fiscale) nei log: va gestito solo nel livello di reporting, con RLS/OLS;
-  - accesso agli agenti consentito solo tramite APIM (rete privata e principio del minimo privilegio).
+## Security and governance
+- Flows A and (optionally) B may contain **sensitive data** (prompts and responses).
+- Recommendations:
+  - access control at table or resource level;
+  - differentiated retention for sensitive data;
+  - sampling disabled on data used for audit and chargeback;
+  - sensitive content enabled only where truly needed;
+  - no personal master data (e.g. tax code) in the logs: it is handled only in the reporting layer, with RLS/OLS;
+  - agent access allowed only through APIM (private networking and least privilege).
 
-## Benefici
-- **Visibilità end-to-end** di ogni interazione utente → agente → modello.
-- **FinOps:** chargeback e showback dei token per utente, dipartimento, Country e Organization.
-- **Audit e compliance:** tracciabilità completa delle chiamate.
-- **Operatività:** diagnosi più rapida di errori e latenze grazie alla correlazione tra flussi.
-- **Reporting:** dashboard Power BI arricchite con dati anagrafici, senza esporre dati personali nei log.
+## Benefits
+- **End-to-end visibility** of every user → agent → model interaction.
+- **FinOps:** token chargeback and showback by user, department, Country, and Organization.
+- **Audit and compliance:** full traceability of calls.
+- **Operations:** faster diagnosis of errors and latencies thanks to cross-flow correlation.
+- **Reporting:** Power BI dashboards enriched with master data, without exposing personal data in the logs.
 
-## Prossimi passi
-1. Definire la posizione di APIM (davanti agli agenti e/o come AI Gateway).
-2. Definire la strategia dei workspace (unico o separati) e il modello di accesso.
-3. Standardizzare la propagazione del correlation ID e degli attributi di business.
-4. Configurare logging e metriche in APIM e Foundry.
-5. Valutare i requisiti di identità verso i servizi a valle (OBO / identity passthrough).
-6. Realizzare la pipeline di dati verso Fabric e il modello semantico Power BI (fatti + dimensione Utente, RLS/OLS).
-7. Realizzare query e dashboard di correlazione e di chargeback.
+## Next steps
+1. Define APIM's position (in front of the agents and/or as an AI Gateway).
+2. Define the workspace strategy (single or separate) and the access model.
+3. Standardize propagation of the correlation ID and business attributes.
+4. Configure logging and metrics in APIM and Foundry.
+5. Assess identity requirements toward downstream services (OBO / identity passthrough).
+6. Build the data pipeline to Fabric and the Power BI semantic model (facts + User dimension, RLS/OLS).
+7. Build correlation and chargeback queries and dashboards.
