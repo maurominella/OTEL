@@ -25,8 +25,8 @@ Avere una visione completa e correlata del comportamento, dei costi e dell'uso d
 ## Attribuzione dei consumi (utente, dipartimento, country, organization...)
 - APIM ricava gli attributi di business dall'identità dell'utente (claim del token) o da header dedicati, e li associa alle metriche e ai log dei token.
 - **La posizione di APIM nell'architettura è determinante:**
-  A) **davanti agli agenti** vede l'identità dell'utente ma non tutte le chiamate al modello fatte dall'agente;
-  B) **tra agenti e modelli (AI Gateway)** misura tutti i token, ma il contesto utente deve essere propagato dall'agente.
+  - **davanti agli agenti** vede l'identità dell'utente ma non tutte le chiamate al modello fatte dall'agente;
+  - **tra agenti e modelli (AI Gateway)** misura tutti i token, ma il contesto utente deve essere propagato dall'agente.
 
 ## Sicurezza e governance
 - I flussi A e (opzionalmente) B possono contenere **dati sensibili** (prompt e risposte).
