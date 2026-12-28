@@ -1,0 +1,61 @@
+[← Indice](../../README.md)
+
+# main_03: trace con strumentazione manuale
+
+File: [main_03_manual-instrumentation_traces.py](../../main_03_manual-instrumentation_traces.py)
+
+La stessa app del dado, che introduce i **trace**. Il codice crea uno span `roll` con l'attributo `roll.value`, ma non dice dove mandarlo. Eseguito con il solo `python`, non mostra quindi alcun trace (vedi [Principi generali](../principi/README.md)).
+
+## Trace sulla console
+
+Dalla radice del repository:
+
+```bash
+uv run opentelemetry-instrument --traces_exporter console --metrics_exporter none --logs_exporter none \
+  python main_03_manual-instrumentation_traces.py
+```
+
+Chiamare `curl http://localhost:8080/rolldice`. Dopo qualche secondo nel terminale del server compaiono due span in formato JSON con lo stesso `trace_id`:
+
+| Span | Creato da | Contenuto |
+|---|---|---|
+| `GET /rolldice` | strumentazione automatica di Flask | metodo HTTP, URL, status code |
+| `roll` (figlio) | il codice dell'applicazione | `roll.value` |
+
+Il messaggio `Configuration of azure_monitor_opentelemetry_configurator not loaded` si può ignorare.
+
+## Trace su Application Insights
+
+Il codice non cambia, cambia solo l'exporter. `opentelemetry-instrument` non legge `.env` da solo, quindi lo carica `uv`:
+
+```bash
+uv run --env-file .env opentelemetry-instrument \
+  --traces_exporter azure_monitor_opentelemetry_exporter --metrics_exporter none --logs_exporter none \
+  python main_03_manual-instrumentation_traces.py
+```
+
+Dopo qualche minuto, in **Logs** di Application Insights:
+
+| Span | Tabella | Note |
+|---|---|---|
+| `GET /rolldice` | `requests` | richiesta ricevuta |
+| `roll` | `dependencies` | tipo `InProc`, con `roll.value` in `customDimensions` |
+
+`InProc` indica un'operazione interna all'applicazione, senza chiamate a servizi esterni.
+
+Le due righe hanno lo stesso `operation_Id` (il `trace_id`). L'applicazione compare come `unknown_service`: per darle un nome, impostare `OTEL_SERVICE_NAME` (anche nel file `.env`).
+
+## Alternativa: configurazione nel codice
+
+Invece di usare `opentelemetry-instrument`, l'applicazione può creare da sé il `TracerProvider`, prima di usare il tracer:
+
+```python
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import ConsoleSpanExporter, SimpleSpanProcessor
+
+provider = TracerProvider()
+provider.add_span_processor(SimpleSpanProcessor(ConsoleSpanExporter()))
+trace.set_tracer_provider(provider)
+```
+
+In questo caso si avvia con il solo `python` (o con il debugger), ma viene prodotto solo lo span `roll`.
