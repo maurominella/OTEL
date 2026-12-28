@@ -53,7 +53,7 @@ Samples are numbered by increasing complexity. Each one is documented here as it
 
 | File | What it does |
 |---|---|
-| `main_01_no-instrumentation.py` | _To be reviewed_ |
+| [`main_01_no-instrumentation.py`](#main_01_no-instrumentationpy) | Baseline Flask app without logging or telemetry |
 | `main_02_standard-logging.py` | _To be reviewed_ |
 | `main_03_manual-instrumentation_traces.py` | _To be reviewed_ |
 | `main_04_manual-instrumentation_metrics.py` | _To be reviewed_ |
@@ -62,3 +62,29 @@ Samples are numbered by increasing complexity. Each one is documented here as it
 | `monitoring.py` | _To be reviewed_ |
 | `foundry_observability.md` | _To be reviewed_ |
 | `foundry_observability_IT.md` | _To be reviewed_ |
+
+### main_01_no-instrumentation.py
+
+The starting point for the next samples: a web app with a `/rolldice` route (optional `player` parameter) returning a random number from 1 to 6. It only uses `print`.
+
+Run it with:
+
+```bash
+uv run python main_01_no-instrumentation.py
+```
+
+Then, from another terminal:
+
+```bash
+curl "http://localhost:8080/rolldice?player=Mauro"
+```
+
+**Test result:** `curl` receives the dice value (e.g. `5`) and the server terminal shows:
+
+```text
+%s is rolling the dice: %s Mauro 5
+```
+
+The `%s` placeholders are printed literally because `print` does not substitute them (`logger` does). There are no levels, timestamps or configurable destinations.
+
+To debug it in VS Code, select the `.venv` interpreter, set a breakpoint in `roll_dice` and run **Python Debugger: Debug Python File**. The breakpoint is hit when a request arrives.
