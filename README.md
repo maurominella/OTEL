@@ -19,8 +19,9 @@ Gli esempi sono numerati per complessità crescente e vengono documentati man ma
 | `main_02_standard-logging.py` | Modulo standard `logging`, su console o file | [main_02](docs/main_02/README.md) |
 | `main_03_manual-instrumentation_traces.py` | Primo trace: span creato a mano | [main_03](docs/main_03/README.md) |
 | `main_04_manual-instrumentation_metrics.py` | Prima metrica: contatore dei lanci, SDK configurato nel codice | [main_04](docs/main_04/README.md) |
-| `main_05_manual_instrumentation_appInsights.py` | _Da analizzare_ | |
-| `main_06_manual_instrumentation_appInsights low level.py` | _Da analizzare_ | |
+| `main_05_manual_instrumentation_appInsights.py` | Trace e metriche su Application Insights con la distro Azure Monitor | [main_05](docs/main_05/README.md) |
+| `main_06_manual_instrumentation_appInsights low level.py` | Come sopra, configurando gli exporter a mano | [main_06](docs/main_06/README.md) |
+| `main_07_logs_traces_appInsights.py` | Caso minimo riutilizzabile: log e trace con `monitoring_appinsights.py` | [main_07](docs/main_07/README.md) |
 | `monitoring_appinsights.py` | Modulo di configurazione per Application Insights (analisi di dettaglio da fare) | [principi](docs/principi/README.md#modulo-di-configurazione-separato) |
 
 ## Microsoft Foundry

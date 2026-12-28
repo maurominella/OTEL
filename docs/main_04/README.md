@@ -32,8 +32,10 @@ roll_counter = meter.create_counter(
 L'aggiornamento a ogni lancio, con un attributo che distingue il valore uscito:
 
 ```python
-roll_counter.add(i, {"roll.value": result})
+roll_counter.add(1, {"roll.value": result})
 ```
+
+Il primo argomento è la quantità da aggiungere al contatore: `1` per ogni lancio.
 
 | Pezzo | Ruolo | Corrispettivo nei trace |
 |---|---|---|
@@ -45,10 +47,10 @@ roll_counter.add(i, {"roll.value": result})
 
 ## Esecuzione
 
-Il file non contiene `app.run()`, quindi va avviato con Flask, dalla radice del repository:
+Il file contiene `app.run()`, quindi si avvia direttamente (anche con il debugger), dalla radice del repository:
 
 ```bash
-uv run flask --app main_04_manual-instrumentation_metrics run --port 8080
+uv run python main_04_manual-instrumentation_metrics.py
 ```
 
 Da un altro terminale, chiamare più volte:
@@ -67,8 +69,8 @@ Dopo tre lanci con risultati `4`, `4`, `3` (estratto):
 {
     "name": "dice.rolls",
     "data_points": [
-        { "attributes": { "roll.value": 4 }, "value": 3 },
-        { "attributes": { "roll.value": 3 }, "value": 3 }
+        { "attributes": { "roll.value": 4 }, "value": 2 },
+        { "attributes": { "roll.value": 3 }, "value": 1 }
     ]
 }
 ```
@@ -76,21 +78,3 @@ Dopo tre lanci con risultati `4`, `4`, `3` (estratto):
 - Le metriche non riportano i singoli eventi, ma **valori aggregati**: un totale per ogni combinazione di attributi.
 - I totali sono **cumulativi** dall'avvio e vengono ristampati ogni 5 secondi, anche senza nuove richieste.
 - Nel terminale non compaiono le righe delle richieste di Flask, perché il codice porta il logger `werkzeug` a `WARNING`.
-
-## Errore noto nel contatore
-
-I totali qui sopra sono sbagliati: ci si aspetterebbe `2` per il valore `4` e `1` per il valore `3`. Il codice somma il numero progressivo del lancio (`i`) invece di `1`:
-
-| Lancio | Valore uscito | Aggiunto (`i`) |
-|---|---|---|
-| 1° | 4 | 1 |
-| 2° | 4 | 2 |
-| 3° | 3 | 3 |
-
-La correzione è:
-
-```python
-roll_counter.add(1, {"roll.value": result})
-```
-
-La variabile globale `i` diventa così inutile.

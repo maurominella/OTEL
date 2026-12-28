@@ -98,7 +98,7 @@ In entrambi i casi indirizzi e chiavi restano fuori dal codice, ad esempio in `.
 
 ## Modulo di configurazione separato
 
-Una via di mezzo è isolare la configurazione in un modulo, uno per piattaforma, come [monitoring_appinsights.py](../../monitoring_appinsights.py). L'applicazione si limita a importarlo:
+Una via di mezzo è isolare la configurazione in un modulo, uno per piattaforma, come [monitoring_appinsights.py](../../monitoring_appinsights.py). L'applicazione si limita a importarlo (esempio completo in [main_07](../main_07/README.md)):
 
 ```python
 from monitoring_appinsights import logger  # must come before "from flask import Flask"

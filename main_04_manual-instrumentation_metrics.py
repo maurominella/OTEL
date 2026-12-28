@@ -28,16 +28,16 @@ app = Flask(__name__)
 logging.basicConfig(level=logging.WARNING)
 logging.getLogger("werkzeug").setLevel(logging.WARNING)
 
-i = 0
-
 def roll():
-    global i
     result = randint(1, 6)
-    i += 1
-    roll_counter.add(i, {"roll.value": result})
+    roll_counter.add(1, {"roll.value": result})
     return result
 
 @app.route("/rolldice")
 def roll_dice():
     result = roll()
     return str(result)
+
+
+if __name__ == "__main__":
+    app.run(port=8080)
