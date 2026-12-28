@@ -6,6 +6,30 @@ File: [main_03_manual-instrumentation_traces.py](../../main_03_manual-instrument
 
 La stessa app del dado, che introduce i **trace**. Il codice crea uno span `roll` con l'attributo `roll.value`, ma non dice dove mandarlo. Eseguito con il solo `python`, non mostra quindi alcun trace (vedi [Principi generali](../principi/README.md)).
 
+## Il codice
+
+Si ottiene un tracer:
+
+```python
+from opentelemetry import trace
+
+# Acquire a tracer
+tracer = trace.get_tracer("diceroller.tracer")
+```
+
+Si crea lo span attorno all'operazione da misurare:
+
+```python
+def roll():
+    # This creates a new span that's the child of the current one
+    with tracer.start_as_current_span("roll") as rollspan:
+        res = randint(1, 6)
+        rollspan.set_attribute("roll.value", res)
+        return res
+```
+
+Lo span inizia entrando nel blocco `with` e termina all'uscita; `set_attribute` gli aggiunge un'informazione propria dell'applicazione.
+
 ## Trace sulla console
 
 Dalla radice del repository:

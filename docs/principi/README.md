@@ -47,11 +47,11 @@ Verifica:
 
 ```bash
 python -c "from opentelemetry import trace; print(type(trace.get_tracer_provider()).__name__)"
-# ProxyTracerProvider  -> segnaposto, gli span vengono scartati
+# ProxyTracerProvider  -> placeholder, spans are discarded
 
 opentelemetry-instrument --traces_exporter console --metrics_exporter none --logs_exporter none \
   python -c "from opentelemetry import trace; print(type(trace.get_tracer_provider()).__name__)"
-# TracerProvider       -> quello vero
+# TracerProvider       -> the real one
 ```
 
 ## Strumentazione automatica e manuale
@@ -62,12 +62,17 @@ opentelemetry-instrument --traces_exporter console --metrics_exporter none --log
 | Raccogliere informazioni proprie dell'applicazione (ad esempio `roll.value`) | il codice, con `tracer` | sì |
 | Spedire i dati | SDK + exporter | no con `opentelemetry-instrument`, altrimenti sì |
 
-Esperimento: [main_01](../main_01/README.md) non contiene codice OpenTelemetry, eppure avviato così produce lo span `GET /rolldice`:
+## Librerie già strumentate
 
-```bash
-opentelemetry-instrument --traces_exporter console --metrics_exporter none --logs_exporter none \
-  python main_01_no-instrumentation.py
-```
+Molte informazioni esistono già senza scrivere codice: manca solo un punto di raccolta.
+
+| Caso | Esempio | Cosa serve |
+|---|---|---|
+| La libreria usa il modulo standard `logging` | `werkzeug` | un handler che raccolga i messaggi |
+| La libreria chiama direttamente l'API OpenTelemetry | alcuni SDK e framework | un provider configurato |
+| La libreria non fa nulla di tutto ciò, ma esiste un pacchetto di strumentazione | Flask con `opentelemetry-instrumentation-flask` | attivare il pacchetto e configurare un provider |
+
+`opentelemetry-instrument` si occupa di tutto questo dall'esterno: vedi l'esempio in [main_01](../main_01/README.md#telemetria-senza-modificare-il-codice). Ciò che viene scritto con `print` non viene mai raccolto.
 
 ## Configurare l'SDK: fuori o dentro il codice
 

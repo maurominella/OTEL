@@ -15,7 +15,7 @@ Gli esempi sono numerati per complessità crescente e vengono documentati man ma
 
 | File | Cosa fa | Documentazione |
 |---|---|---|
-| `main_01_no-instrumentation.py` | App Flask di partenza, solo `print` | [main_01](docs/main_01/README.md) |
+| `main_01_no-instrumentation.py` | App Flask di partenza, solo `print`; telemetria ottenibile dall'esterno | [main_01](docs/main_01/README.md) |
 | `main_02_standard-logging.py` | Modulo standard `logging`, su console o file | [main_02](docs/main_02/README.md) |
 | `main_03_manual-instrumentation_traces.py` | Primo trace: span creato a mano | [main_03](docs/main_03/README.md) |
 | `main_04_manual-instrumentation_metrics.py` | _Da analizzare_ | |

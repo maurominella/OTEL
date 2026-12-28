@@ -38,7 +38,7 @@ Non serve un `requirements.txt`. L'ambiente è descritto interamente da:
 
 ## Gestione delle dipendenze
 
-Per aggiungere un pacchetto: `uv add <pacchetto>`.
+Per aggiungere un pacchetto: `uv add <package>`.
 
 Se uno strumento richiede un `requirements.txt`, va generato anziché mantenuto a mano:
 
