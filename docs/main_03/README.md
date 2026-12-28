@@ -50,7 +50,15 @@ Il messaggio `Configuration of azure_monitor_opentelemetry_configurator not load
 
 ## Trace su Application Insights
 
-Il codice non cambia, cambia solo l'exporter. `opentelemetry-instrument` non legge `.env` da solo, quindi lo carica `uv`:
+Il codice non cambia, cambia solo l'exporter.
+
+**Prerequisito:** il file `.env` nella radice del repository deve contenere la connection string della risorsa Application Insights (si trova nella pagina **Overview** della risorsa nel portale Azure). Contiene la chiave di strumentazione, quindi `.env` non va mai aggiunto a git:
+
+```text
+APPLICATIONINSIGHTS_CONNECTION_STRING="<connection-string>"
+```
+
+`opentelemetry-instrument` non legge `.env` da solo, quindi lo carica `uv`:
 
 ```bash
 uv run --env-file .env opentelemetry-instrument \
