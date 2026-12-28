@@ -51,4 +51,37 @@ Rispetto a `print`:
 - i segnaposto `%s` vengono sostituiti;
 - ogni riga ha data e ora, livello e nome del logger;
 - i messaggi si possono filtrare per livello: con `level=logging.WARNING` i messaggi di `logger.info` spariscono;
-- poiché `basicConfig` configura il logger root, anche i log delle richieste di Flask (`werkzeug`) usano lo stesso formato e la stessa destinazione.
+## Con un punto di raccolta esterno
+
+Come per [main_01](../main_01/README.md#telemetria-senza-modificare-il-codice), si può avviare l'esempio con `opentelemetry-instrument`, senza modificare il codice:
+
+```bash
+uv run opentelemetry-instrument --traces_exporter console --logs_exporter console --metrics_exporter none \
+  python main_02_standard-logging.py
+```
+
+Ora ogni messaggio di `logger.info` compare in console **due volte**, perché il logger root ha due handler:
+
+| Handler | Creato da | Output |
+|---|---|---|
+| Handler standard | `basicConfig` nel codice | la riga di testo |
+| Handler di OpenTelemetry | `opentelemetry-instrument`, dall'esterno | un log record in formato JSON |
+
+```text
+2026-12-28 18:34:01,542 INFO main_02_standard-logging: Mauro is rolling the dice: 2
+```
+
+```json
+{
+    "body": "Mauro is rolling the dice: 2",
+    "severity_text": "INFO",
+    "trace_id": "0x5df30e9de8491d88ced08f59c0b4acc6",
+    "span_id": "0xa68cd5c79e57fa27"
+}
+```
+
+Lo stesso vale per le righe di `werkzeug`, e compare anche lo span `GET /rolldice`.
+
+- **Correlazione:** `trace_id` e `span_id` del log sono quelli dello span `GET /rolldice`: si sa quale richiesta ha prodotto il messaggio, senza aver scritto codice.
+- **Livello:** il messaggio viene raccolto perché `basicConfig` imposta il livello `INFO`; con il livello predefinito (`WARNING`) non lo sarebbe.
+- **File:** con `LOG_TO_FILE = True` la riga di testo va in `app.log`, mentre il record di OpenTelemetry resta in console.
