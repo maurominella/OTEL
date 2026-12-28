@@ -55,7 +55,7 @@ Samples are numbered by increasing complexity. Each one is documented here as it
 |---|---|
 | [`main_01_no-instrumentation.py`](#main_01_no-instrumentationpy) | Baseline Flask app without logging or telemetry |
 | [`main_02_standard-logging.py`](#main_02_standard-loggingpy) | Same app using the standard `logging` module, to console or file |
-| `main_03_manual-instrumentation_traces.py` | _To be reviewed_ |
+| [`main_03_manual-instrumentation_traces.py`](#main_03_manual-instrumentation_tracespy) | Manual tracing: creates a custom OpenTelemetry span |
 | `main_04_manual-instrumentation_metrics.py` | _To be reviewed_ |
 | `main_05_manual_instrumentation_appInsights.py` | _To be reviewed_ |
 | `main_06_manual_instrumentation_appInsights low level.py` | _To be reviewed_ |
@@ -114,3 +114,68 @@ Compared to `print`:
 - each line has a timestamp, level and logger name;
 - messages can be filtered by level: with `level=logging.WARNING` the `logger.info` messages disappear;
 - since `basicConfig` configures the root logger, Flask request logs (`werkzeug`) use the same format and destination.
+
+### main_03_manual-instrumentation_traces.py
+
+Same dice app, introducing **traces**. The code creates a `roll` span with the `roll.value` attribute, but it does not say where spans go.
+
+#### How it works
+
+`trace.get_tracer()` uses the process-wide `TracerProvider`. If nobody configures one, spans are silently discarded, so running `python main_03_manual-instrumentation_traces.py` shows no traces. This is similar to `logging`:
+
+| `logging` | OpenTelemetry |
+|---|---|
+| `logging.getLogger()` | `trace.get_tracer()` |
+| `logging.basicConfig()` | `TracerProvider` + exporter |
+
+Here the configuration comes from outside: `opentelemetry-instrument` sets up the `TracerProvider` and then runs the application in the same process.
+
+#### Traces to the console
+
+```bash
+uv run opentelemetry-instrument --traces_exporter console --metrics_exporter none --logs_exporter none \
+  python main_03_manual-instrumentation_traces.py
+```
+
+Call `curl http://localhost:8080/rolldice`. After a few seconds, two JSON spans with the same `trace_id` appear in the server terminal:
+
+| Span | Created by | Content |
+|---|---|---|
+| `GET /rolldice` | automatic Flask instrumentation | HTTP method, URL, status code |
+| `roll` (child) | the application code | `roll.value` |
+
+The message `Configuration of azure_monitor_opentelemetry_configurator not loaded` can be ignored.
+
+#### Traces to Application Insights
+
+The code does not change, only the exporter. `opentelemetry-instrument` does not read `.env` by itself, so `uv` loads it:
+
+```bash
+uv run --env-file .env opentelemetry-instrument \
+  --traces_exporter azure_monitor_opentelemetry_exporter --metrics_exporter none --logs_exporter none \
+  python main_03_manual-instrumentation_traces.py
+```
+
+After a few minutes, in Application Insights **Logs**:
+
+| Span | Table | Notes |
+|---|---|---|
+| `GET /rolldice` | `requests` | incoming request |
+| `roll` | `dependencies` | type `InProc`, `roll.value` in `customDimensions` |
+
+Both rows share the same `operation_Id` (the `trace_id`). The application appears as `unknown_service`; set `OTEL_SERVICE_NAME` (also in `.env`) to give it a name.
+
+#### Alternative: configure in code
+
+Instead of `opentelemetry-instrument`, the application can create the `TracerProvider` itself, before using the tracer:
+
+```python
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import ConsoleSpanExporter, SimpleSpanProcessor
+
+provider = TracerProvider()
+provider.add_span_processor(SimpleSpanProcessor(ConsoleSpanExporter()))
+trace.set_tracer_provider(provider)
+```
+
+It then runs with plain `python` (or the debugger), but only the `roll` span is produced. Use one of the two methods, not both.

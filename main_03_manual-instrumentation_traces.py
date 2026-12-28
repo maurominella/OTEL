@@ -18,3 +18,7 @@ def roll():
         res = randint(1, 6)
         rollspan.set_attribute("roll.value", res)
         return res
+
+
+if __name__ == "__main__":
+    app.run(port=8080)
