@@ -85,7 +85,40 @@ Molte informazioni esistono già senza scrivere codice: manca solo un punto di r
 
 `opentelemetry-instrument` non è un server in ascolto: è un programma di avvio che configura l'SDK e poi esegue l'applicazione nello stesso processo.
 
-Usare **uno solo** dei due metodi, non entrambi insieme.
+Usare **uno solo** dei due metodi. Combinandoli vince la configurazione esterna, che parte per prima: la destinazione dei trace indicata nel codice viene ignorata, anche senza avvisi visibili.
+
+## Dove specificare la destinazione
+
+| Situazione | Scelta | Come |
+|---|---|---|
+| La piattaforma è nota e stabile (ad esempio Application Insights) | nel codice | si configura l'SDK per quella piattaforma |
+| Il codice deve restare indipendente dalla piattaforma | all'avvio | opzioni di `opentelemetry-instrument` |
+
+In entrambi i casi indirizzi e chiavi restano fuori dal codice, ad esempio in `.env`.
+
+## Modulo di configurazione separato
+
+Una via di mezzo è isolare la configurazione in un modulo, uno per piattaforma, come [monitoring_appinsights.py](../../monitoring_appinsights.py). L'applicazione si limita a importarlo:
+
+```python
+from monitoring_appinsights import logger  # must come before "from flask import Flask"
+
+from flask import Flask
+```
+
+- Il modulo si attiva solo se è definita `APPLICATIONINSIGHTS_CONNECTION_STRING`; altrimenti il `logger` scrive solo sulla console.
+- Con quel solo `import` si ottengono il `logger` e anche i trace delle richieste.
+
+L'**ordine degli import** è importante:
+
+| Posizione di `from monitoring_appinsights import logger` | Flask strumentato |
+|---|---|
+| prima di `from flask import Flask` | sì |
+| dopo | **no**: i trace delle richieste mancano, senza alcun errore |
+
+### È un middleware?
+
+Il modulo di per sé no: è **configurazione**, eseguita una sola volta all'avvio. Attiva però la strumentazione di Flask, che avvolge l'applicazione e intercetta ogni richiesta: **quella parte** si comporta da middleware.
 
 ## Quando i dati si perdono
 

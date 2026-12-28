@@ -21,7 +21,7 @@ Gli esempi sono numerati per complessità crescente e vengono documentati man ma
 | `main_04_manual-instrumentation_metrics.py` | _Da analizzare_ | |
 | `main_05_manual_instrumentation_appInsights.py` | _Da analizzare_ | |
 | `main_06_manual_instrumentation_appInsights low level.py` | _Da analizzare_ | |
-| `monitoring.py` | _Da analizzare_ | |
+| `monitoring_appinsights.py` | Modulo di configurazione per Application Insights (analisi di dettaglio da fare) | [principi](docs/principi/README.md#modulo-di-configurazione-separato) |
 
 ## Microsoft Foundry
 

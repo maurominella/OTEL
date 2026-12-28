@@ -85,3 +85,5 @@ Lo stesso vale per le righe di `werkzeug`, e compare anche lo span `GET /rolldic
 - **Correlazione:** `trace_id` e `span_id` del log sono quelli dello span `GET /rolldice`: si sa quale richiesta ha prodotto il messaggio, senza aver scritto codice.
 - **Livello:** il messaggio viene raccolto perché `basicConfig` imposta il livello `INFO`; con il livello predefinito (`WARNING`) non lo sarebbe.
 - **File:** con `LOG_TO_FILE = True` la riga di testo va in `app.log`, mentre il record di OpenTelemetry resta in console.
+
+Vedi anche [Configurare l'SDK: fuori o dentro il codice](../principi/README.md#configurare-lsdk-fuori-o-dentro-il-codice).

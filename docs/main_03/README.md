@@ -50,7 +50,7 @@ Il messaggio `Configuration of azure_monitor_opentelemetry_configurator not load
 
 ## Trace su Application Insights
 
-Il codice non cambia, cambia solo l'exporter.
+Il codice non cambia, cambia solo l'exporter. Sulla scelta tra codice e avvio vedi [Dove specificare la destinazione](../principi/README.md#dove-specificare-la-destinazione).
 
 **Prerequisito:** il file `.env` nella radice del repository deve contenere la connection string della risorsa Application Insights (si trova nella pagina **Overview** della risorsa nel portale Azure). Contiene la chiave di strumentazione, quindi `.env` non va mai aggiunto a git:
 
@@ -91,3 +91,5 @@ trace.set_tracer_provider(provider)
 ```
 
 In questo caso si avvia con il solo `python` (o con il debugger), ma viene prodotto solo lo span `roll`.
+
+Per tenere la configurazione fuori dal file dell'applicazione, vedi [Modulo di configurazione separato](../principi/README.md#modulo-di-configurazione-separato).

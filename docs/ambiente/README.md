@@ -34,7 +34,7 @@ Non serve un `requirements.txt`. L'ambiente è descritto interamente da:
    APPLICATIONINSIGHTS_CONNECTION_STRING="<connection-string>"
    ```
 
-   `monitoring.py` lo carica da solo. Per gli script che non lo importano, usare `uv run --env-file .env ...`.
+   `monitoring_appinsights.py` lo carica da solo. Per gli script che non lo importano, usare `uv run --env-file .env ...`.
 
 ## Gestione delle dipendenze
 

@@ -94,6 +94,8 @@ e il **log** della stessa richiesta (estratto):
 - Con `--logs_exporter none` le righe di log di `werkzeug` non compaiono più: vengono raccolte e scartate.
 - Nel log il `trace_id` è a zero, perché `werkzeug` scrive la riga al di fuori dello span.
 
+Come funziona: [Librerie già strumentate](../principi/README.md#librerie-già-strumentate).
+
 ## Debug in VS Code
 
 Selezionare l'interprete di `.venv`, mettere un breakpoint in `roll_dice` ed eseguire **Python Debugger: Debug Python File**. Il breakpoint scatta quando arriva una richiesta.
