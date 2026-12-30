@@ -11,11 +11,25 @@ Negli esempi precedenti la configurazione verso Application Insights è mescolat
 1. **caricare il modulo**, che configura l'invio ad Application Insights;
 2. **prendere il `logger`** che il modulo mette a disposizione.
 
-```text
-main_07 (application code)          monitoring_appinsights.py (receiver-specific)
-  from ... import logger     ──►      loads .env
-  logger.info(...)                    configures Azure Monitor (exporters, Flask instrumentation)
-  trace.get_tracer(...)               prepares the logger
+Cosa succede, in ordine:
+
+**Passo 1.** L'applicazione importa il modulo:
+
+```python
+from monitoring_appinsights import logger
+```
+
+**Passo 2.** Quell'`import` esegue, una sola volta, il codice di `monitoring_appinsights.py`, che:
+
+- carica `.env`;
+- configura Azure Monitor (exporter e strumentazione di Flask);
+- prepara il `logger`.
+
+**Passo 3.** A configurazione avvenuta, l'applicazione usa il `logger` ricevuto e chiede un tracer a OpenTelemetry:
+
+```python
+tracer = trace.get_tracer("diceroller.tracer")  # generic OpenTelemetry API
+logger.info("%s is rolling the dice: %s", player, result)  # logger from the module
 ```
 
 È il caso minimo completo, con i **log** di [main_02](../main_02/README.md) e i **trace** di [main_03](../main_03/README.md): il modello da copiare in una nuova applicazione. Per usare un altro receiver si scrive un modulo analogo e si cambia la riga di `import`.
