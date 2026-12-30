@@ -3,25 +3,29 @@ import logging
 from dotenv import load_dotenv
 load_dotenv()  # MUST be first: env vars must be set before any import reads them
 
-THISAPP_NAME = os.environ.get("WEBSITE_SITE_NAME", "mcp-server-local")
+DEFAULT_SERVICE_NAME = "unnamed-app"
+# Standard OpenTelemetry variable first, then the one set by Azure App Service
+SERVICE_NAME = (os.environ.get("OTEL_SERVICE_NAME")
+                or os.environ.get("WEBSITE_SITE_NAME")
+                or DEFAULT_SERVICE_NAME)
 
  
 # --- Azure Monitor setup ---------------------------------------------------
-# We configure Azure Monitor OURSELVES at INFO level so our logger.info() traces
-# reach Application Insights. The agentserver runtime also configures OpenTelemetry
-# internally, so the double setup may emit two harmless one-time startup warnings:
+# We configure Azure Monitor OURSELVES at INFO level so our logger.info() messages
+# reach Application Insights. Some hosting runtimes also configure OpenTelemetry
+# internally: the double setup may then emit two harmless one-time startup warnings:
 #   "Overriding of current LoggerProvider is not allowed"
 #   "Overriding of current TracerProvider is not allowed"
 # These are cosmetic only: they fire once at startup and do not affect runtime.
 # In Application Insights Logs, you can filter for our logs with:
 # traces
-# | where cloud_RoleName == "mcp-server"
+# | where cloud_RoleName == "<your OTEL_SERVICE_NAME>"
 if os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
     # Give this app a distinct cloud role name so ALL its telemetry (traces, requests,
     # dependencies) is stamped with cloud_RoleName == this value. This is what lets you
     # isolate it in a shared Application Insights resource (e.g. away from APIM noise).
     # Must be set BEFORE configure_azure_monitor() reads the environment.
-    os.environ.setdefault("OTEL_SERVICE_NAME", THISAPP_NAME)  # it is set only if not already defined
+    os.environ.setdefault("OTEL_SERVICE_NAME", SERVICE_NAME)  # it is set only if not already defined
 
     from azure.monitor.opentelemetry import configure_azure_monitor
     configure_azure_monitor(logging_level=logging.INFO)  # capture INFO+ in App Insights (default is WARNING)
