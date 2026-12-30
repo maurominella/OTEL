@@ -48,7 +48,7 @@ Chiamare `curl http://localhost:8080/rolldice`. Dopo qualche secondo nel termina
 
 Il messaggio `Configuration of azure_monitor_opentelemetry_configurator not loaded` si può ignorare.
 
-### Alternativa: stesso export scritto nel codice
+### Alternativa: export su console scritto nel codice
 
 Invece di `opentelemetry-instrument ... --traces_exporter console`, l'applicazione può creare da sé il `TracerProvider`, prima di usare il tracer. Riguarda **solo la console**:
 
@@ -89,9 +89,39 @@ uv run --env-file .env opentelemetry-instrument \
 
 Con `--logs_exporter none` il terminale sembra fermo (mancano le righe `Running on ...` e quelle delle richieste), ma l'applicazione è in ascolto: chiamare `curl http://localhost:8080/rolldice`.
 
+### Alternativa: export su Application Insights scritto nel codice
+
+Invece di `opentelemetry-instrument ... --traces_exporter azure_monitor_opentelemetry_exporter`, il codice crea il `TracerProvider`, prima di usare il tracer:
+
+```python
+from dotenv import load_dotenv
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from azure.monitor.opentelemetry.exporter import AzureMonitorTraceExporter
+
+load_dotenv()  # sets APPLICATIONINSIGHTS_CONNECTION_STRING
+
+provider = TracerProvider()
+provider.add_span_processor(BatchSpanProcessor(AzureMonitorTraceExporter()))
+trace.set_tracer_provider(provider)
+```
+
+Si avvia con il solo `python` (o con il debugger): qui `load_dotenv()` funziona, perché viene eseguito prima di creare l'exporter. Come per la console, viene prodotto solo lo span `roll`; per avere anche la richiesta in `requests` vanno aggiunte le stesse due righe di `FlaskInstrumentor`.
+
+Differenze rispetto alla versione per la console:
+
+| | Console | Application Insights |
+|---|---|---|
+| Exporter | `ConsoleSpanExporter` (generico) | `AzureMonitorTraceExporter` (specifico di Azure) |
+| Processor | `SimpleSpanProcessor`: esporta ogni span appena termina | `BatchSpanProcessor`: invia gli span a gruppi, senza rallentare le richieste |
+| Configurazione richiesta | nessuna | connection string; senza, l'applicazione non parte |
+| Dove si vedono gli span | nel terminale, subito | nel portale, dopo qualche minuto |
+
+Il resto (`set_tracer_provider`, `get_tracer` e gli span) è identico.
+
 ### Perché non basta `load_dotenv()`
 
-Aggiungere `load_dotenv()` al file non sostituisce `uv run --env-file .env`: `opentelemetry-instrument` configura l'SDK **prima** di eseguire il codice dell'applicazione. L'exporter non trova la connection string, compare `Failed to auto initialize OpenTelemetry` e l'applicazione funziona senza inviare nulla.
+Aggiungere solo `load_dotenv()` al file non sostituisce `uv run --env-file .env`: `opentelemetry-instrument` configura l'SDK **prima** di eseguire il codice dell'applicazione. L'exporter non trova la connection string, compare `Failed to auto initialize OpenTelemetry` e l'applicazione funziona senza inviare nulla.
 
 | Obiettivo | Soluzione |
 |---|---|
