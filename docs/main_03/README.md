@@ -91,7 +91,29 @@ Con `--logs_exporter none` il terminale sembra fermo (mancano le righe `Running 
 
 ### Alternativa: export su Application Insights scritto nel codice
 
-Invece di `opentelemetry-instrument ... --traces_exporter azure_monitor_opentelemetry_exporter`, il codice crea il `TracerProvider`, prima di usare il tracer:
+Invece di `opentelemetry-instrument ... --traces_exporter azure_monitor_opentelemetry_exporter`, la configurazione si scrive nel codice. Si avvia con il solo `python` (o con il debugger), e qui `load_dotenv()` funziona, perché viene eseguito prima di configurare l'SDK.
+
+#### Versione consigliata: `configure_azure_monitor()`
+
+Da mettere **in cima al file**:
+
+```python
+from dotenv import load_dotenv
+from azure.monitor.opentelemetry import configure_azure_monitor
+
+load_dotenv()  # sets APPLICATIONINSIGHTS_CONNECTION_STRING
+configure_azure_monitor()
+
+from flask import Flask  # must come after configure_azure_monitor()
+```
+
+La [distro](../principi/README.md#parti-generiche-e-parti-specifiche-di-una-piattaforma) crea da sé provider, exporter e processor, e strumenta Flask: arrivano sia `roll` sia `GET /rolldice`, oltre a log e metriche.
+
+La posizione conta: se la chiamata segue `from flask import Flask`, arriva **solo `roll`** (è il caso di [main_05](../main_05/README.md#limiti-di-questo-esempio)).
+
+#### Equivalente a basso livello
+
+È l'equivalente, riga per riga, della versione per la console: si crea a mano il `TracerProvider`, prima di usare il tracer.
 
 ```python
 from dotenv import load_dotenv
@@ -106,7 +128,7 @@ provider.add_span_processor(BatchSpanProcessor(AzureMonitorTraceExporter()))
 trace.set_tracer_provider(provider)
 ```
 
-Si avvia con il solo `python` (o con il debugger): qui `load_dotenv()` funziona, perché viene eseguito prima di creare l'exporter. Come per la console, viene prodotto solo lo span `roll`; per avere anche la richiesta in `requests` vanno aggiunte le stesse due righe di `FlaskInstrumentor`.
+Come per la console, viene prodotto solo lo span `roll`; per avere anche la richiesta in `requests` vanno aggiunte le stesse due righe di `FlaskInstrumentor`.
 
 Differenze rispetto alla versione per la console:
 
@@ -118,6 +140,16 @@ Differenze rispetto alla versione per la console:
 | Dove si vedono gli span | nel terminale, subito | nel portale, dopo qualche minuto |
 
 Il resto (`set_tracer_provider`, `get_tracer` e gli span) è identico.
+
+#### Confronto tra le due versioni
+
+| | `configure_azure_monitor()` | A basso livello |
+|---|---|---|
+| Span `roll` | sì | sì |
+| Richiesta `GET /rolldice` | sì, automatica | solo con `FlaskInstrumentor` |
+| Log e metriche | sì | no |
+| Controllo sui singoli componenti | tramite parametri | completo |
+| Esempio completo | [main_05](../main_05/README.md) | [main_06](../main_06/README.md) |
 
 ### Perché non basta `load_dotenv()`
 
