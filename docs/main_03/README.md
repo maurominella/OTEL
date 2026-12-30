@@ -66,7 +66,20 @@ uv run --env-file .env opentelemetry-instrument \
   python main_03_manual-instrumentation_traces.py
 ```
 
-Dopo qualche minuto, in **Logs** di Application Insights:
+Con `--logs_exporter none` il terminale sembra fermo (mancano le righe `Running on ...` e quelle delle richieste), ma l'applicazione è in ascolto: chiamare `curl http://localhost:8080/rolldice`.
+
+### Perché non basta `load_dotenv()`
+
+Aggiungere `load_dotenv()` al file non sostituisce `uv run --env-file .env`: `opentelemetry-instrument` configura l'SDK **prima** di eseguire il codice dell'applicazione. L'exporter non trova la connection string, compare `Failed to auto initialize OpenTelemetry` e l'applicazione funziona senza inviare nulla.
+
+| Obiettivo | Soluzione |
+|---|---|
+| Comando più corto, stesso codice | `export UV_ENV_FILE=.env` una volta nel terminale, poi `uv run opentelemetry-instrument ...` |
+| Caricare `.env` dal codice | configurare anche l'SDK nel codice, **dopo** `load_dotenv()`, senza `opentelemetry-instrument`: è quello che fa [main_07](../main_07/README.md) |
+
+### Dove trovare i trace
+
+Dopo qualche minuto, in **Logs** di Application Insights. **Non** nella tabella `traces`, che contiene i log (vedi [Nomi in Application Insights](../principi/README.md#nomi-in-application-insights)):
 
 | Span | Tabella | Note |
 |---|---|---|
@@ -76,6 +89,48 @@ Dopo qualche minuto, in **Logs** di Application Insights:
 `InProc` indica un'operazione interna all'applicazione, senza chiamate a servizi esterni.
 
 Le due righe hanno lo stesso `operation_Id` (il `trace_id`). L'applicazione compare come `unknown_service`: per darle un nome, impostare `OTEL_SERVICE_NAME` (anche nel file `.env`).
+
+Per vedere l'albero richiesta → `roll`: **Investigate → Search**, poi un clic su `GET /rolldice`.
+
+### Query KQL sui trace
+
+In **Logs** (se non compare l'editor delle query, passare da **Simple mode** a **KQL mode**).
+
+Tutti gli span, con le relazioni padre-figlio:
+
+```kql
+union requests, dependencies
+| where timestamp > ago(1h)
+| project timestamp, itemType, name, duration, operation_Id, operation_ParentId, id
+| order by timestamp desc
+```
+
+Ogni richiesta unita al suo span `roll`, con il valore uscito e le durate in millisecondi:
+
+```kql
+requests
+| where timestamp > ago(1h) and name == "GET /rolldice"
+| join kind=inner (dependencies | where name == "roll") on operation_Id
+| project timestamp, operation_Id, resultCode, requestMs = duration, spanMs = duration1,
+          rollValue = toint(customDimensions1["roll.value"])
+| order by timestamp desc
+```
+
+Quante volte è uscito ogni valore:
+
+```kql
+dependencies
+| where timestamp > ago(1h) and name == "roll"
+| summarize rolls = count() by rollValue = toint(customDimensions["roll.value"])
+| order by rollValue asc
+```
+
+### Se non compare nulla
+
+- La tabella è `requests` o `dependencies`, non `traces`.
+- La risorsa aperta nel portale è quella della connection string.
+- È stata chiamata `/rolldice`: senza richieste non viene generato nulla.
+- L'intervallo di tempo è corretto e sono passati alcuni minuti.
 
 ## Alternativa: configurazione nel codice
 

@@ -15,11 +15,11 @@ def roll_dice():
     player = request.args.get('player', default=None, type=str)
     result = str(roll())
     if player:
-        # print("%s is rolling the dice: %s", player, result)
-        logger.info("%s is rolling the dice: %s", player, result)
+        # print("%s is rolling the dice: %s", player, result) # print does not replace %s with values automatically
+        logger.info(f"{player} is rolling the dice: {result}") # logger replaces %s with values automatically
     else:
-        # print("Anonymous player is rolling the dice: %s", result)
-        logger.info("Anonymous player is rolling the dice: %s", result)
+        # print("Anonymous player is rolling the dice: %s", result) # print does not replace %s with values automatically
+        logger.info(f"Anonymous player is rolling the dice: {result}") # logger replaces %s with values automatically
     return result
 
 

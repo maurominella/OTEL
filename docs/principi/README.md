@@ -120,6 +120,31 @@ L'**ordine degli import** è importante:
 
 Il modulo di per sé no: è **configurazione**, eseguita una sola volta all'avvio. Attiva però la strumentazione di Flask, che avvolge l'applicazione e intercetta ogni richiesta: **quella parte** si comporta da middleware.
 
+## Nomi in Application Insights
+
+> **Attenzione:** la tabella `traces` **non contiene i trace** di OpenTelemetry, ma i **log**. Il nome viene dalla terminologia di Application Insights precedente a OpenTelemetry.
+
+| In OpenTelemetry | Tabella in Application Insights | Tabella nel Log Analytics workspace |
+|---|---|---|
+| Span di una richiesta ricevuta (`SpanKind.SERVER`) | `requests` | `AppRequests` |
+| Span interno o di una chiamata in uscita | `dependencies` | `AppDependencies` |
+| Log | **`traces`** | `AppTraces` |
+| Metriche | `customMetrics` | `AppMetrics` |
+| Eccezioni | `exceptions` | `AppExceptions` |
+
+La seconda colonna vale aprendo **Logs** dalla risorsa Application Insights, la terza aprendolo dal workspace.
+
+I campi che ricostruiscono un trace:
+
+| OpenTelemetry | Application Insights |
+|---|---|
+| `trace_id` | `operation_Id` |
+| `span_id` | `id` |
+| `parent_id` | `operation_ParentId` |
+| `attributes` | `customDimensions` |
+
+Per vedere un trace come albero: **Investigate → Search**, poi un clic sulla richiesta. Per interrogarlo con KQL vedi l'esempio in [main_03](../main_03/README.md#query-kql-sui-trace).
+
 ## Quando i dati si perdono
 
 - **SDK non configurato:** i dati vengono scartati subito, senza errori.
