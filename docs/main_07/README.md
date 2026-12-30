@@ -4,7 +4,40 @@
 
 File: [main_07_logs_traces_appInsights.py](../../main_07_logs_traces_appInsights.py)
 
-Il caso minimo completo: i **log** di [main_02](../main_02/README.md) e i **trace** di [main_03](../main_03/README.md), con tutta la configurazione nel modulo [monitoring_appinsights.py](../../monitoring_appinsights.py). È il modello da copiare in una nuova applicazione.
+## Perché questo esempio
+
+Negli esempi precedenti la configurazione verso Application Insights è mescolata al codice dell'applicazione. Qui **separiamo in un file dedicato tutto ciò che è specifico del receiver esterno**: [monitoring_appinsights.py](../../monitoring_appinsights.py). Al codice dell'applicazione restano solo due compiti:
+
+1. **caricare il modulo**, che configura l'invio ad Application Insights;
+2. **prendere il `logger`** che il modulo mette a disposizione.
+
+```text
+main_07 (application code)          monitoring_appinsights.py (receiver-specific)
+  from ... import logger     ──►      loads .env
+  logger.info(...)                    configures Azure Monitor (exporters, Flask instrumentation)
+  trace.get_tracer(...)               prepares the logger
+```
+
+È il caso minimo completo, con i **log** di [main_02](../main_02/README.md) e i **trace** di [main_03](../main_03/README.md): il modello da copiare in una nuova applicazione. Per usare un altro receiver si scrive un modulo analogo e si cambia la riga di `import`.
+
+## Il modulo fornisce anche il tracer?
+
+**No, fornisce solo il `logger`.** Il modulo configura però il `TracerProvider` globale, quindi l'applicazione ottiene il tracer con l'API generica di OpenTelemetry, già collegato ad Application Insights:
+
+```python
+from opentelemetry import trace
+
+tracer = trace.get_tracer("diceroller.tracer")
+```
+
+| Oggetto | Da dove si prende | Perché |
+|---|---|---|
+| `logger` | dal modulo | è personalizzato: livello `INFO`, attributo `log_source = "app"`, output su console |
+| `tracer` | da `trace.get_tracer()` | non richiede personalizzazioni: basta il provider globale |
+
+- Un logger creato dall'applicazione con `logging.getLogger("myapp")` resterebbe al livello `WARNING`: i suoi messaggi `info` andrebbero persi.
+- Senza connection string il tracer funziona senza errori, ma gli span vengono scartati.
+- Lo span della richiesta HTTP non richiede alcun tracer: lo crea la strumentazione di Flask attivata dal modulo.
 
 ## Il codice
 
@@ -40,7 +73,7 @@ def roll():
         return result
 ```
 
-L'applicazione non contiene nulla di specifico di Application Insights, a parte l'import.
+L'applicazione non contiene nulla di specifico di Application Insights, a parte la riga di `import`.
 
 ## Riutilizzo in una nuova applicazione
 
