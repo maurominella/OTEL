@@ -130,6 +130,26 @@ Azure Monitor is active.
 Mauro is rolling the dice: 2
 ```
 
+## Console e Application Insights insieme
+
+I messaggi di `logger.info` non vanno in console *invece* che in Application Insights: vanno **in entrambi**.
+
+| Destinazione | Chi la configura | Visibilità |
+|---|---|---|
+| Console | lo `StreamHandler` aggiunto al `logger` da `monitoring_appinsights.py` | immediata |
+| Application Insights | `configure_azure_monitor()`, chiamata dal modulo | l'invio è silenzioso; i dati compaiono dopo qualche minuto |
+
+Vedere il messaggio nel terminale non dice quindi se è stato inviato. Per verificarlo, in **Logs**:
+
+```kql
+traces
+| where timestamp > ago(1h) and customDimensions.log_source == "app"
+| project timestamp, message, cloud_RoleName, operation_Id
+| order by timestamp desc
+```
+
+Se l'applicazione non si trova per nome, controllare `cloud_RoleName`: senza `OTEL_SERVICE_NAME` il valore predefinito è `mcp-server-local`.
+
 ## Cosa arriva in Application Insights
 
 | Tabella | Contenuto |
