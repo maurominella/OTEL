@@ -7,7 +7,7 @@ import logging
 
 load_dotenv()  # sets APPLICATIONINSIGHTS_CONNECTION_STRING
 
-# ---- OTEL / App Insights (OK qui)
+# ---- OTEL / App Insights (OK here)
 configure_azure_monitor()
 
 # ---- Flask app must be here, top-level

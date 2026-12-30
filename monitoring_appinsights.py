@@ -4,9 +4,8 @@ from dotenv import load_dotenv
 load_dotenv()  # MUST be first: env vars must be set before any import reads them
 
 DEFAULT_SERVICE_NAME = "unnamed-app"
-# Standard OpenTelemetry variable first, then the one set by Azure App Service
+# Standard OpenTelemetry variable, with a generic default
 SERVICE_NAME = (os.environ.get("OTEL_SERVICE_NAME")
-                or os.environ.get("WEBSITE_SITE_NAME")
                 or DEFAULT_SERVICE_NAME)
 
  

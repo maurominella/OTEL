@@ -32,7 +32,7 @@ Si carica il file `.env`, poi una sola chiamata configura l'SDK per trace, metri
 ```python
 load_dotenv()  # sets APPLICATIONINSIGHTS_CONNECTION_STRING
 
-# ---- OTEL / App Insights (OK qui)
+# ---- OTEL / App Insights (OK here)
 configure_azure_monitor()
 ```
 

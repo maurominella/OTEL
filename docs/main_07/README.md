@@ -109,7 +109,7 @@ APPLICATIONINSIGHTS_CONNECTION_STRING="<connection-string>"
 OTEL_SERVICE_NAME="diceroller"
 ```
 
-`OTEL_SERVICE_NAME` è facoltativo e diventa `cloud_RoleName`; se manca, il modulo usa `WEBSITE_SITE_NAME` (definita in Azure App Service) oppure `unnamed-app`.
+`OTEL_SERVICE_NAME` è facoltativo e diventa `cloud_RoleName`; se manca, il modulo usa `unnamed-app`.
 
 ## Esecuzione
 
@@ -148,7 +148,7 @@ traces
 | order by timestamp desc
 ```
 
-Se l'applicazione non si trova per nome, controllare `cloud_RoleName`: senza `OTEL_SERVICE_NAME` (e fuori da Azure App Service) il valore predefinito è `unnamed-app`.
+Se l'applicazione non si trova per nome, controllare `cloud_RoleName`: senza `OTEL_SERVICE_NAME` il valore predefinito è `unnamed-app`.
 
 ## Cosa arriva in Application Insights
 

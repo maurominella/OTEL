@@ -27,7 +27,7 @@ from opentelemetry.sdk.trace import TracerProvider
 
 exporter_metrics = AzureMonitorMetricExporter(connection_string=os.environ["APPLICATIONINSIGHTS_CONNECTION_STRING"] )
 
-# ---- OTEL / App Insights (OK qui)
+# ---- OTEL / App Insights (OK here)
 # configure_azure_monitor()
 
 # ---- Flask app must be here, top-level
