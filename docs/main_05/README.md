@@ -27,9 +27,11 @@ APPLICATIONINSIGHTS_CONNECTION_STRING="<connection-string>"
 
 ## Il codice
 
-Una sola chiamata configura l'SDK per trace, metriche e log:
+Si carica il file `.env`, poi una sola chiamata configura l'SDK per trace, metriche e log:
 
 ```python
+load_dotenv()  # sets APPLICATIONINSIGHTS_CONNECTION_STRING
+
 # ---- OTEL / App Insights (OK qui)
 configure_azure_monitor()
 ```
@@ -47,10 +49,10 @@ with tracer.start_as_current_span("roll") as rollspan:
 
 ## Esecuzione
 
-Il file non legge `.env` da solo, quindi lo carica `uv`. Dalla radice del repository:
+Il file carica `.env` con `load_dotenv()`, quindi basta eseguirlo (anche con il debugger). Dalla radice del repository:
 
 ```bash
-uv run --env-file .env python main_05_manual_instrumentation_appInsights.py
+uv run python main_05_manual_instrumentation_appInsights.py
 ```
 
 ```bash

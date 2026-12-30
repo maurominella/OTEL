@@ -47,7 +47,12 @@ Non serve un `requirements.txt`. L'ambiente è descritto interamente da:
 
    Non scrivere mai valori veri in `.env.sample`. Quando si aggiunge una variabile a `.env`, aggiungerne il nome anche in `.env.sample`.
 
-   `monitoring_appinsights.py` carica `.env` da solo. Per gli script che non lo importano, usare `uv run --env-file .env ...`.
+   Come viene caricato `.env` dipende da dove è configurato l'SDK:
+
+   | Configurazione | Come si carica `.env` |
+   |---|---|
+   | nel codice (`main_05`, `main_06`, `monitoring_appinsights.py`) | `load_dotenv()` nel codice |
+   | esterna, con `opentelemetry-instrument` | `uv run --env-file .env ...` |
 
 ## Gestione delle dipendenze
 

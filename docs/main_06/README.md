@@ -12,9 +12,11 @@ Gli stessi di [main_05](../main_05/README.md#prerequisiti). Senza connection str
 
 ## Il codice
 
-Gli exporter, che sanno come parlare con Application Insights:
+Gli exporter, che sanno come parlare con Application Insights. La connection string va caricata da `.env` **prima** di crearli:
 
 ```python
+load_dotenv()  # sets APPLICATIONINSIGHTS_CONNECTION_STRING
+
 exporter = AzureMonitorTraceExporter(
     connection_string=os.getenv("APPLICATIONINSIGHTS_CONNECTION_STRING")
 )
@@ -64,7 +66,7 @@ with tracer.start_as_current_span("roll", kind=trace.SpanKind.INTERNAL) as rolls
 Il nome del file contiene uno spazio, quindi va racchiuso tra virgolette. Dalla radice del repository:
 
 ```bash
-uv run --env-file .env python "main_06_manual_instrumentation_appInsights low level.py"
+uv run python "main_06_manual_instrumentation_appInsights low level.py"
 ```
 
 ```bash

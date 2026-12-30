@@ -3,8 +3,12 @@ from random import randint
 from opentelemetry import trace, metrics
 from azure.monitor.opentelemetry import configure_azure_monitor
 import os
+from dotenv import load_dotenv
 
 from azure.monitor.opentelemetry.exporter import AzureMonitorMetricExporter, AzureMonitorTraceExporter
+
+load_dotenv()  # sets APPLICATIONINSIGHTS_CONNECTION_STRING
+
 exporter = AzureMonitorTraceExporter(
     connection_string=os.getenv("APPLICATIONINSIGHTS_CONNECTION_STRING")
 )

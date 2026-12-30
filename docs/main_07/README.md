@@ -51,9 +51,8 @@ L'applicazione non contiene nulla di specifico di Application Insights, a parte 
 
 ## Prerequisiti
 
-Quelli di [main_05](../main_05/README.md#prerequisiti), con due differenze:
+Quelli di [main_05](../main_05/README.md#prerequisiti), con una differenza (`.env` viene caricato dal modulo):
 
-- il modulo carica `.env` da solo;
 - la connection string è facoltativa: senza, l'applicazione parte, i log vanno solo sulla console (ogni messaggio compare due volte) e gli span vengono scartati.
 
 Il file `.env`:

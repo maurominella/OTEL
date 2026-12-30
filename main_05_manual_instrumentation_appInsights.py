@@ -2,7 +2,10 @@ from flask import Flask
 from random import randint
 from opentelemetry import trace, metrics
 from azure.monitor.opentelemetry import configure_azure_monitor
+from dotenv import load_dotenv
 import logging
+
+load_dotenv()  # sets APPLICATIONINSIGHTS_CONNECTION_STRING
 
 # ---- OTEL / App Insights (OK qui)
 configure_azure_monitor()
