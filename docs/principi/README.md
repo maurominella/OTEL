@@ -12,10 +12,10 @@
 
 ## Chi invia e chi riceve
 
-1. Quando l'applicazione parte, carica l'**SDK** di OpenTelemetry, che crea un **punto di raccolta locale**, interno al processo dell'applicazione (ad esempio il `TracerProvider`).
+1. All'avvio dell'applicazione, **qualcuno deve caricare e configurare l'SDK** di OpenTelemetry, che crea un **punto di raccolta locale**, interno al processo dell'applicazione (ad esempio il `TracerProvider`). Non succede da sé: lo fa `opentelemetry-instrument` dall'esterno, oppure il codice (ad esempio con `configure_azure_monitor()`).
 2. Il codice dell'applicazione, se strumentato, e le librerie già strumentate **inviano le informazioni** a questo punto di raccolta.
 3. Il punto di raccolta le passa all'**exporter**, che ha il compito di inviarle all'esterno.
-4. All'esterno le riceve il **receiver**, che a sua volta può salvarle in un database per analisi e rappresentazioni.
+4. All'esterno le riceve il **receiver**, che a sua volta può salvarle in un database per analisi e rappresentazioni. Con Application Insights il database è il workspace di Log Analytics, che si interroga con KQL.
 
 ```text
 ┌──────────── processo dell'applicazione (sender) ────────────┐
@@ -25,18 +25,32 @@
 └─────────────────────────────────────────────────────────────┘
 ```
 
-Con Application Insights il database è il workspace di Log Analytics, che si interroga con KQL.
-
 | Pezzo | Ruolo |
 |---|---|
-| **API** | Le chiamate usate nel codice, ad esempio `trace.get_tracer()` |
+| **API** | Le chiamate usate nel codice. `trace.get_tracer()` restituisce un **tracer**, cioè il riferimento con cui il codice invia span al punto di raccolta locale. Non crea il punto di raccolta: quello lo crea l'SDK |
 | **SDK** | La libreria che raccoglie e gestisce i dati (ad esempio il `TracerProvider`) |
-| **Exporter** | Spedisce i dati a una destinazione |
-| **Receiver** | Riceve i dati; è un sistema separato, anche su un'altra macchina (Application Insights, OpenTelemetry Collector...) |
+| **Exporter** | Riceve i dati dal punto di raccolta locale e li spedisce a una destinazione. Sta **dentro il processo dell'applicazione**, collegato all'SDK |
+| **Receiver** | Riceve i dati; è un sistema separato, esterno al processo, anche su un'altra macchina (Application Insights, OpenTelemetry Collector...) |
 
 - L'SDK **non è un altro programma**: è una libreria che lavora dentro il processo dell'applicazione.
-- Il punto di raccolta locale **non è l'OpenTelemetry Collector**, che è un programma separato e fa da receiver.
+- `get_tracer()` si può chiamare anche prima che l'SDK sia configurato: il tracer si collega al punto di raccolta quando questo viene creato. Se non viene mai creato, gli span vengono scartati.
+- L'exporter non è necessariamente compreso nel pacchetto dell'SDK: `ConsoleSpanExporter` è in `opentelemetry-sdk`, mentre `AzureMonitorTraceExporter` è nel pacchetto separato `azure-monitor-opentelemetry-exporter`. Tra l'SDK e l'exporter lavora un **processor**, che decide quando consegnare gli span.
+- Il punto di raccolta locale **non è l'OpenTelemetry Collector**. Il Collector è un programma separato che, per l'applicazione, sta **allo stesso livello logico di Application Insights**: è un receiver esterno. La differenza è che di norma il Collector non conserva né analizza i dati: li riceve, li elabora e li inoltra a una o più destinazioni, tra cui Application Insights.
 - Con l'exporter `console` **non c'è nessun receiver**: è l'applicazione stessa a scrivere sul terminale.
+
+### Serve citare OpenTelemetry nel codice?
+
+**No**, se l'SDK viene caricato dall'esterno: [main_01](../main_01/README.md#telemetria-senza-modificare-il-codice) non contiene una riga di OpenTelemetry. I pacchetti devono però essere **installati nell'ambiente**.
+
+**Flask non include OpenTelemetry** e non lo carica da sé:
+
+| Cosa serve per lo span di una richiesta | Chi lo fornisce |
+|---|---|
+| l'applicazione web | `flask` |
+| la strumentazione di Flask | il pacchetto separato `opentelemetry-instrumentation-flask` |
+| il caricamento dell'SDK e l'attivazione della strumentazione | `opentelemetry-instrument` o il codice |
+
+Con il solo `python main_01_no-instrumentation.py` nessun modulo di OpenTelemetry viene caricato. Altre librerie, invece, chiamano da sé l'API di OpenTelemetry, ma anche in quel caso serve che qualcuno configuri l'SDK (vedi [Librerie già strumentate](#librerie-già-strumentate)).
 
 ## Parti generiche e parti specifiche di una piattaforma
 
