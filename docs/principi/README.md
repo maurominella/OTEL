@@ -31,6 +31,34 @@ Un trace è composto da **span**, uno per operazione. Gli span dello stesso trac
 - L'SDK **non è un altro programma**: è una libreria che lavora dentro il processo dell'applicazione.
 - Con l'exporter `console` **non c'è nessun receiver**: è l'applicazione stessa a scrivere sul terminale.
 
+## Parti generiche e parti specifiche di una piattaforma
+
+Quando si inviano dati ad Application Insights si usano **entrambe**: tutto ciò che crea e gestisce i dati è OpenTelemetry generico; di specifico c'è solo ciò che li **spedisce**, cioè l'exporter.
+
+```text
+codice → API → SDK → exporter Azure Monitor → Application Insights
+        └─── generico ───┘ └──── specifico ────┘
+```
+
+| Pacchetto | Cosa fa | Specifico di Azure? |
+|---|---|---|
+| `opentelemetry-api` | le chiamate nel codice, ad esempio `trace.get_tracer()` | no |
+| `opentelemetry-sdk` | `TracerProvider` e invio a gruppi degli span | no |
+| `opentelemetry-instrumentation-flask` | span automatico delle richieste HTTP | no |
+| `azure-monitor-opentelemetry-exporter` | traduce i dati nel formato di Application Insights e li invia | **sì** |
+| `azure-monitor-opentelemetry` | la **distro**: mette insieme i pacchetti precedenti e offre `configure_azure_monitor()` | **sì** |
+
+Nel progetto basta dichiarare `azure-monitor-opentelemetry`: gli altri arrivano come sue dipendenze.
+
+| Esempio | Dove compare la parte specifica |
+|---|---|
+| [main_03](../main_03/README.md) | solo nel comando di avvio (`--traces_exporter azure_monitor_...`); il codice è generico |
+| [main_05](../main_05/README.md) | `configure_azure_monitor()` |
+| [main_06](../main_06/README.md) | gli exporter `AzureMonitor...Exporter`; il resto è SDK generico |
+| [main_07](../main_07/README.md) | in `monitoring_appinsights.py`; l'applicazione usa solo l'API generica |
+
+Per cambiare piattaforma si **sostituisce l'exporter** (o il modulo di configurazione): `get_tracer()` e gli span restano invariati.
+
 ## Il legame tra codice e configurazione
 
 `trace.get_tracer()` usa il `TracerProvider` globale del processo. Il nome passato (ad esempio `"diceroller.tracer"`) è solo un'etichetta che indica chi ha creato lo span.

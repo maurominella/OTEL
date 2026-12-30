@@ -28,13 +28,26 @@ Non serve un `requirements.txt`. L'ambiente è descritto interamente da:
    .venv\Scripts\activate         # Windows
    ```
 
-4. Solo per Application Insights: creare nella radice del repository un file `.env` (ignorato da git):
+4. Solo per Application Insights: creare nella radice del repository il file `.env`, partendo da [.env.sample](../../.env.sample):
+
+   ```bash
+   cp .env.sample .env
+   ```
+
+   Poi sostituire il segnaposto in `.env` con la connection string vera:
 
    ```text
    APPLICATIONINSIGHTS_CONNECTION_STRING="<connection-string>"
    ```
 
-   `monitoring_appinsights.py` lo carica da solo. Per gli script che non lo importano, usare `uv run --env-file .env ...`.
+   | File | Contenuto | In git |
+   |---|---|---|
+   | `.env.sample` | solo i nomi delle variabili, con segnaposto | sì |
+   | `.env` | i valori veri, chiavi comprese | **no** (escluso da `.gitignore`) |
+
+   Non scrivere mai valori veri in `.env.sample`. Quando si aggiunge una variabile a `.env`, aggiungerne il nome anche in `.env.sample`.
+
+   `monitoring_appinsights.py` carica `.env` da solo. Per gli script che non lo importano, usare `uv run --env-file .env ...`.
 
 ## Gestione delle dipendenze
 
