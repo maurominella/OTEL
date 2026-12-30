@@ -7,28 +7,35 @@
 | Segnale | Risponde alla domanda |
 |---|---|
 | **Log** | Cosa è successo? (messaggi con data, livello e origine) |
-| **Trace** | Che percorso ha fatto una richiesta e quanto è durata ogni operazione? |
+| **Trace** | Che percorso ha fatto una richiesta e quanto è durata ogni operazione? Un trace è composto da **span**, uno per operazione, che hanno lo stesso `trace_id` e sono legati da una relazione padre-figlio. |
 | **Metriche** | Quanto, quante volte? (valori numerici aggregati nel tempo) |
-
-Un trace è composto da **span**, uno per operazione. Gli span dello stesso trace hanno lo stesso `trace_id` e sono legati da una relazione padre-figlio.
 
 ## Chi invia e chi riceve
 
+1. Quando l'applicazione parte, carica l'**SDK** di OpenTelemetry, che crea un **punto di raccolta locale**, interno al processo dell'applicazione (ad esempio il `TracerProvider`).
+2. Il codice dell'applicazione, se strumentato, e le librerie già strumentate **inviano le informazioni** a questo punto di raccolta.
+3. Il punto di raccolta le passa all'**exporter**, che ha il compito di inviarle all'esterno.
+4. All'esterno le riceve il **receiver**, che a sua volta può salvarle in un database per analisi e rappresentazioni.
+
 ```text
 ┌──────────── processo dell'applicazione (sender) ────────────┐
-│ codice → SDK (TracerProvider) → exporter                    │ ── rete ──►  receiver
-└─────────────────────────────────────────────────────────────┘              (Application Insights,
-                                                                              OpenTelemetry Collector...)
+│ applicazione e librerie                                     │
+│        ↓                                                    │
+│ SDK: punto di raccolta locale  →  exporter                  │ ── rete ──►  receiver  ──►  database  ──►  analisi e grafici
+└─────────────────────────────────────────────────────────────┘
 ```
+
+Con Application Insights il database è il workspace di Log Analytics, che si interroga con KQL.
 
 | Pezzo | Ruolo |
 |---|---|
 | **API** | Le chiamate usate nel codice, ad esempio `trace.get_tracer()` |
-| **SDK** | La libreria che gestisce davvero i dati (ad esempio il `TracerProvider`) |
+| **SDK** | La libreria che raccoglie e gestisce i dati (ad esempio il `TracerProvider`) |
 | **Exporter** | Spedisce i dati a una destinazione |
-| **Receiver** | Riceve i dati; è un sistema separato, anche su un'altra macchina |
+| **Receiver** | Riceve i dati; è un sistema separato, anche su un'altra macchina (Application Insights, OpenTelemetry Collector...) |
 
 - L'SDK **non è un altro programma**: è una libreria che lavora dentro il processo dell'applicazione.
+- Il punto di raccolta locale **non è l'OpenTelemetry Collector**, che è un programma separato e fa da receiver.
 - Con l'exporter `console` **non c'è nessun receiver**: è l'applicazione stessa a scrivere sul terminale.
 
 ## Parti generiche e parti specifiche di una piattaforma
