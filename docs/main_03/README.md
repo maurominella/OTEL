@@ -48,9 +48,30 @@ Chiamare `curl http://localhost:8080/rolldice`. Dopo qualche secondo nel termina
 
 Il messaggio `Configuration of azure_monitor_opentelemetry_configurator not loaded` si può ignorare.
 
+### Alternativa: stesso export scritto nel codice
+
+Invece di `opentelemetry-instrument ... --traces_exporter console`, l'applicazione può creare da sé il `TracerProvider`, prima di usare il tracer. Riguarda **solo la console**:
+
+```python
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import ConsoleSpanExporter, SimpleSpanProcessor
+
+provider = TracerProvider()
+provider.add_span_processor(SimpleSpanProcessor(ConsoleSpanExporter()))
+trace.set_tracer_provider(provider)
+```
+
+Si avvia con il solo `python` (o con il debugger). Non è però del tutto equivalente: queste righe sostituiscono l'exporter, non la strumentazione automatica, quindi viene prodotto **solo lo span `roll`**. Per avere anche `GET /rolldice` vanno aggiunte, dopo la creazione di `app`:
+
+```python
+from opentelemetry.instrumentation.flask import FlaskInstrumentor
+
+FlaskInstrumentor().instrument_app(app)
+```
+
 ## Trace su Application Insights
 
-Il codice non cambia, cambia solo l'exporter. Sulla scelta tra codice e avvio vedi [Dove specificare la destinazione](../principi/README.md#dove-specificare-la-destinazione).
+Il codice non cambia, cambia solo l'exporter. Sulla scelta tra codice e avvio vedi [Dove specificare la destinazione](../principi/README.md#dove-specificare-la-destinazione). Per configurare Application Insights nel codice anziché dal comando, vedi [main_05](../main_05/README.md) e [main_07](../main_07/README.md).
 
 **Prerequisito:** il file `.env` nella radice del repository deve contenere la connection string della risorsa Application Insights (si trova nella pagina **Overview** della risorsa nel portale Azure). Contiene la chiave di strumentazione, quindi `.env` non va mai aggiunto a git:
 
@@ -131,20 +152,3 @@ dependencies
 - La risorsa aperta nel portale è quella della connection string.
 - È stata chiamata `/rolldice`: senza richieste non viene generato nulla.
 - L'intervallo di tempo è corretto e sono passati alcuni minuti.
-
-## Alternativa: configurazione nel codice
-
-Invece di usare `opentelemetry-instrument`, l'applicazione può creare da sé il `TracerProvider`, prima di usare il tracer:
-
-```python
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import ConsoleSpanExporter, SimpleSpanProcessor
-
-provider = TracerProvider()
-provider.add_span_processor(SimpleSpanProcessor(ConsoleSpanExporter()))
-trace.set_tracer_provider(provider)
-```
-
-In questo caso si avvia con il solo `python` (o con il debugger), ma viene prodotto solo lo span `roll`.
-
-Per tenere la configurazione fuori dal file dell'applicazione, vedi [Modulo di configurazione separato](../principi/README.md#modulo-di-configurazione-separato).
